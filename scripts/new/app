@@ -1,9 +1,25 @@
 #! /bin/bash
 
-# This script is Benjamín C. Calderón's brain child (@benjcal).
-# Written by Bo and a "good enough for now" draft.
+# Creates a new facil.io 0.8.x application scaffold, powered by the
+# facil.io C STL (https://github.com/facil-io/cstl).
 #
-# This script isn't safe to update between releases. The new_post_download script should be edited instead.
+# The scaffold downloads the MOVING `edge` tag (nightly-tested, includes
+# all bug fixes) and copies into the new app folder:
+#
+#   fio-stl.h           - the whole C STL, single-header library (DO NOT EDIT)
+#   makefile            - the C STL root makefile (feature auto-detection)
+#   examples/server.c   - the C STL example server, your app's starting point
+#
+# Usage:
+#
+#   ./scripts/new/app [app_name]
+#
+# Environment overrides (mostly for testing):
+#
+#   FIO_CSTL_ARCHIVE - use a local cstl tarball instead of downloading edge
+#   FIO_CSTL_REF     - use a different git ref instead of `edge`
+
+set -e
 
 if [ -z $1 ]
   then
@@ -13,35 +29,84 @@ else
 	FIO_APPNAME=$1
 fi
 
+# app names become makefile NAME / binary names - keep them simple
+if [[ ! "$FIO_APPNAME" =~ ^[A-Za-z0-9_-]+$ ]]; then
+  echo "Invalid app name (use letters, digits, - and _ only)."; exit 1
+fi
+
 if [ -a $FIO_APPNAME ]; then echo "Couldn't create folder, already exists?"; exit 1; fi
 if [ -d $FIO_APPNAME ]; then echo "Couldn't create folder, already exists?"; exit 1; fi
 
-if [[ ! -z "${FIO_BRANCH}" ]]; then
-  FIO_URL=https://github.com/boazsegev/facil.io/archive/${FIO_BRANCH}.tar.gz
-elif [[ ! -z "${FIO_RELEASE}" ]]; then
-  FIO_URL=$(curl -s https://api.github.com/repos/boazsegev/facil.io/releases/tags/${FIO_RELEASE} | grep tarball_url | cut -d '"' -f 4)
+FIO_CSTL_REF=${FIO_CSTL_REF:-edge}
+
+if [[ ! -z "${FIO_CSTL_ARCHIVE}" ]]; then
+  ARCHIVE="${FIO_CSTL_ARCHIVE}"
+  ARCHIVE_LOCAL=1
 else
-  FIO_URL=$(curl -s https://api.github.com/repos/boazsegev/facil.io/releases/latest | grep tarball_url | cut -d '"' -f 4)
+  ARCHIVE="cstl-${FIO_CSTL_REF}.tar.gz"
+  ARCHIVE_LOCAL=0
+  FIO_URL="https://api.github.com/repos/facil-io/cstl/tarball/refs/tags/${FIO_CSTL_REF}"
+  echo "* Downloading facil.io C STL (${FIO_CSTL_REF}) from ${FIO_URL}"
+  curl -s -L -o "${ARCHIVE}" "${FIO_URL}"
+  if [ $? -ne 0 ]; then echo "Couldn't download the C STL ${FIO_CSTL_REF} tag."; exit 1; fi
 fi
 
-if [[ -z "${FIO_URL}" ]]; then echo "URL error, FIO_BRANCH or FIO_RELEASE don't exist?"; exit 1; fi
+echo "* Creating ${FIO_APPNAME}"
+mkdir "${FIO_APPNAME}"
 
-echo "* Creating $FIO_APPNAME"
-mkdir $FIO_APPNAME
-cd $FIO_APPNAME
+# extract to a temporary sub-folder (tarball root name varies with commit)
+TMP_EXTRACT="${FIO_APPNAME}/.cstl-extract"
+mkdir "${TMP_EXTRACT}"
+tar -xzf "${ARCHIVE}" -C "${TMP_EXTRACT}"
+if [ $? -ne 0 ]; then echo "Couldn't extract the C STL archive."; rm -rf "${FIO_APPNAME}"; exit 1; fi
+if [ "${ARCHIVE_LOCAL}" -eq 0 ]; then rm "${ARCHIVE}"; fi
 
-echo "* Downloading from $FIO_URL"
+CSTL_ROOT=$(find "${TMP_EXTRACT}" -mindepth 1 -maxdepth 1 -type d | head -1)
 
-# Was: curl -s -LJO https://github.com/boazsegev/facil.io/archive/stable.tar.gz
-# But it's better to use releases than the stable branch:
-curl -s -o facil.io.tar.gz -LJO $FIO_URL
+# --- assemble the scaffold -------------------------------------------------
 
-if [ $? -ne 0 ]; then echo "Couldn't download the latest release from facil.io's GitHub repo."; exit 1; fi
+cp "${CSTL_ROOT}/fio-stl.h" "${FIO_APPNAME}/fio-stl.h"
 
-tar --strip-components=1 -xzf facil.io.tar.gz
-if [ $? -ne 0 ]; then echo "Couldn't extract tar."; exit 1; fi
+# the root makefile, verbatim except the app name replacing the library name
+sed "s/^NAME=fio-stl$/NAME=${FIO_APPNAME}/" "${CSTL_ROOT}/makefile" > "${FIO_APPNAME}/makefile"
 
-rm facil.io.tar.gz
+# the edge example server as the app's starting point, adapted to the
+# single-header include (the scaffold has no fio-stl/ slices folder).
+# Kept at examples/server.c because the makefile builds stand-alone units
+# from that folder (`make examples/server`).
+mkdir "${FIO_APPNAME}/examples"
+sed 's#"fio-stl/include.h"#"fio-stl.h"#' "${CSTL_ROOT}/examples/server.c" > "${FIO_APPNAME}/examples/server.c"
 
-echo "* Cleaning up and placing example code."
-./scripts/new/cleanup
+rm -rf "${TMP_EXTRACT}"
+
+cat > "${FIO_APPNAME}/README.md" <<EOF
+# ${FIO_APPNAME}
+
+Powered by the [facil.io C STL](https://github.com/facil-io/cstl) (\`${FIO_CSTL_REF}\` tag).
+
+- \`fio-stl.h\` - the whole C STL (single-header, auto-generated, DO NOT EDIT).
+- \`examples/server.c\` - your application (starts as the C STL example server).
+- \`makefile\` - auto-detects kqueue/epoll, OpenSSL and zlib.
+
+## Build and run
+
+    make tmp/examples/server   # build only
+    ./tmp/examples/server      # run (listens on 0.0.0.0:3000)
+    make examples/server       # build AND run
+
+Add more stand-alone \`.c\` files to \`examples/\` (or \`tests/\`) and run
+\`make examples/<name>\`. The server supports \`--help\` (port, TLS,
+WebSocket chat, static folder, clustering and more).
+
+## Updating the C STL
+
+Re-run the scaffold script in a new folder (or manually replace
+\`fio-stl.h\` / \`makefile\` with fresh copies from the \`${FIO_CSTL_REF}\` tag).
+EOF
+
+echo ""
+echo "* Done! To start:"
+echo ""
+echo "    cd ${FIO_APPNAME}"
+echo "    make examples/server"
+echo ""

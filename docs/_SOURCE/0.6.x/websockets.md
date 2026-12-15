@@ -10,7 +10,7 @@ This implementation includes pub/sub services for Websocket connections as well 
 
 ## Overview
 
-This documentation is incomplete. I would love your help to finish it up. Until that time, please read the documentation in [the `websockets.h` header file](https://github.com/boazsegev/facil.io/blob/master/lib/facil/http/websockets.h).
+This documentation is incomplete. I would love your help to finish it up. Until that time, please read the documentation in [the `websockets.h` header file](https://github.com/boazsegev/facil.io/blob/0.6.4/lib/facil/http/websockets.h).
 
 ### example
 

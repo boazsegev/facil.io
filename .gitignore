@@ -4,7 +4,6 @@ public_www/
 Dockerfile
 libdump
 docs/_site
-lib/bearssl/
 
 /src/
 
@@ -14,6 +13,7 @@ lib/bearssl/
 
 callgrind*
 docs/assets/styles/main.css.map
-tests/xxhash.h
-tests/xxhash.c
-tests/words.txt
+
+# AI agent artifacts (transient by design)
+/ai-*
+/AI-*

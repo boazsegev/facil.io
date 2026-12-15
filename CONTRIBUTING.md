@@ -1,5 +1,7 @@
 # How to Contribute
 
+> **Where to contribute:** library code (0.8.x) is developed in the [facil.io C STL repo](https://github.com/facil-io/cstl). This repo's `master` branch holds only the website (`docs/_SOURCE`) and the app generator (`scripts/new/app`). Fixes for 0.7.x target the [`0.7.x` branch](https://github.com/boazsegev/facil.io/tree/0.7.x).
+
 Thank you for inquiring `facil.io`'s contribution guide. It's people like you and me, that are willing to share our efforts, who help make the world of open source development so inspiring and wonderful.
 
 ## Guidelines 
@@ -119,9 +121,9 @@ These are the features that have been requested so far. Even if any of them are 
 |      Feature      |      assigned      |      remarks               |
 |-------------------|--------------------|----------------------------|
 |   Documentation   |     🙏 Help 🙏    | Placed at [`docs/_SOURCE`](docs/_SOURCE) |
-|       Tests       |    Never enough    | run through [`tests.c`](tests/tests.c) but implement in source files. |
+|       Tests       |    Never enough    | run through [`tests.c`](https://github.com/boazsegev/facil.io/blob/0.7.x/tests/tests.c) but implement in source files. |
 | Early Hints HTTP/1.1 |               |                            |
-|      SSL/TLS      |                    | See [`fio_tls_missing.c`](lib/facil/tls/fio_tls_missing.c) for example. |
+|      SSL/TLS      |                    | See [`fio_tls_missing.c`](https://github.com/boazsegev/facil.io/blob/0.7.x/lib/facil/tls/fio_tls_missing.c) for example. |
 |  WebSocket Client |                    | Missing cookie retention.  |
 |    HTTP Client    |                    | Missing SSL/TLS, cookie retention and auto-redirect(?)  |
 |      HTTP/2       |                    |                            |

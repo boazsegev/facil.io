@@ -11,7 +11,7 @@ I support what I have time to support, with my main focus being on
 | Version | Supported          |
 | ------- | ------------------ |
 | [0.8.x](https://github.com/facil-io/cstl)   | :green_circle: |
-| [0.7.x](https://github.com/boazsegev/facil.io)   | :orange_circle:                |
+| [0.7.x](https://github.com/boazsegev/facil.io/tree/0.7.x)   | :orange_circle:                |
 | < 0.7.0   | :red_circle:                |
 
 ## Reporting a Vulnerability

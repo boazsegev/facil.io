@@ -58,4 +58,4 @@ int main(void) {
 }
 ```
 
-This is actually most of the API right there, but if you need more details you can find them in the [`defer.h` header file](https://github.com/boazsegev/facil.io/blob/master/lib/facil/core/defer.h).
+This is actually most of the API right there, but if you need more details you can find them in the [`defer.h` header file](https://github.com/boazsegev/facil.io/blob/0.6.4/lib/facil/core/defer.h).

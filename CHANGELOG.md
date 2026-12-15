@@ -1,5 +1,7 @@
 # Change Log
 
+**Note**: the `master` branch now holds only the website and the app generator. facil.io 0.8.x is developed in the [facil.io C STL repo](https://github.com/facil-io/cstl). The 0.7.x code and its full change log (including 0.7.6 and 0.7.7) live in the [`0.7.x` branch](https://github.com/boazsegev/facil.io/blob/0.7.x/CHANGELOG.md).
+
 ### v. 0.7.5 (2020-05-18)
 
 **Security**: backport the 0.8.x HTTP/1.1 parser and it's security updates to the 0.7.x version branch. This fixes a request smuggling attack vector and Transfer Encoding attack vector that were exposed by Sam Sanoop from [the Snyk Security team (snyk.io)](https://snyk.io). The parser was updated to deal with these potential issues.

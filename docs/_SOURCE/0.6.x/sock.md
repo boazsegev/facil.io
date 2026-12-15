@@ -4,7 +4,7 @@ sidebar: 0.6.x/_sidebar.md
 ---
 # A Simple Socket Library for non-blocking Sockets
 
-This documentation is incomplete. I would love your help to finish it up. Until that time, please read the documentation in [the `sock.h` header file](https://github.com/boazsegev/facil.io/blob/master/lib/facil/core/sock.h).
+This documentation is incomplete. I would love your help to finish it up. Until that time, please read the documentation in [the `sock.h` header file](https://github.com/boazsegev/facil.io/blob/0.6.4/lib/facil/core/sock.h).
 
 ## Overview
 

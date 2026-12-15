@@ -135,6 +135,6 @@ Some objects (such as the POSIX specific IO type) are unsupported and may be for
  
 ## Important Notes
 
-The parser assumes the whole JSON data is present in the data's buffer. A streaming parser is coded into the [`fiobj_json.c` source file](https://github.com/boazsegev/facil.io/blob/master/lib/facil/core/types/fiobj/fiobj_json.c) but no external API is exposed.
+The parser assumes the whole JSON data is present in the data's buffer. A streaming parser is coded into the [`fiobj_json.c` source file](https://github.com/boazsegev/facil.io/blob/0.7.x/lib/facil/fiobj/fiobj_json.c) but no external API is exposed.
 
-The [`fiobj_json.h` header file](https://github.com/boazsegev/facil.io/blob/master/lib/facil/core/types/fiobj/fiobj_json.h) might include more data.
+The [`fiobj_json.h` header file](https://github.com/boazsegev/facil.io/blob/0.7.x/lib/facil/fiobj/fiobj_json.h) might include more data.
