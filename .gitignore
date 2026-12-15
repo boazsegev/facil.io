@@ -3,7 +3,6 @@ html/
 public_www/
 Dockerfile
 libdump
-docs/_site
 
 /src/
 
@@ -12,7 +11,6 @@ docs/_site
 .gitmodules
 
 callgrind*
-docs/assets/styles/main.css.map
 
 # AI agent artifacts (transient by design)
 /ai-*

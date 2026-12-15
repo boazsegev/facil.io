@@ -10,9 +10,8 @@
 
 ## What this repo holds
 
-This `master` branch holds no library code. It contains:
+This `master` branch holds no library code. The [facil.io](https://facil.io) website is built and hosted separately. This branch contains:
 
-* **The old website sources**: the `docs` folder. The live [facil.io](https://facil.io) website is built and hosted separately.
 * **The app generator**: [`scripts/new/app`](scripts/new/app) creates a new 0.8.x application powered by the C STL.
 * **The 0.7.x history**: the `0.7.x` branch, the release tags and the security advisories.
 
