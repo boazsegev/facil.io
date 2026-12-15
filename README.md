@@ -12,7 +12,7 @@
 
 This `master` branch holds no library code. It contains:
 
-* **The [facil.io](http://facil.io) website**: the `docs` folder is published by GitHub Pages.
+* **The old website sources**: the `docs` folder. The live [facil.io](https://facil.io) website is built and hosted separately.
 * **The app generator**: [`scripts/new/app`](scripts/new/app) creates a new 0.8.x application powered by the C STL.
 * **The 0.7.x history**: the `0.7.x` branch, the release tags and the security advisories.
 
@@ -47,7 +47,7 @@ See the [security policy](SECURITY.md) for how to report a vulnerability.
 ## Contributing
 
 * **Library code:** open issues and pull requests in the [C STL repo](https://github.com/facil-io/cstl).
-* **Website and app generator:** open them here. Website sources are in `docs/_SOURCE` (see [`docs/README.md`](docs/README.md)).
+* **App generator and website issues:** open them here.
 * **0.7.x fixes:** target the `0.7.x` branch.
 
 [The contribution guide is here](CONTRIBUTING.md).
