@@ -688,6 +688,8 @@ static inline void http1_consume_data(intptr_t uuid, http1pr_s *p) {
     return;
   do {
     i = http1_parse(&p->parser, p->buf + (org_len - p->buf_len), p->buf_len);
+    if ((size_t)i > p->buf_len) /* parser contract: never consume more */
+      i = p->buf_len;
     p->buf_len -= i;
     --pipeline_limit;
   } while (i && p->buf_len && pipeline_limit && !p->stop);

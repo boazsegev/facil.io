@@ -448,11 +448,12 @@ static uint64_t websocket_consume(void *buffer, uint64_t len, void *udata,
       ((uint8_t *)(&mask))[2] = ((uint8_t *)(payload))[-2];
       ((uint8_t *)(&mask))[3] = ((uint8_t *)(payload))[-1];
       websocket_xmask(payload, info.packet_length, mask);
-    } else if (require_masking && info.packet_length) {
+    } else if (require_masking) {
 #if DEBUG
       fprintf(stderr, "ERROR: WebSocket protocol error - unmasked data.\n");
 #endif
       websocket_on_protocol_error(udata);
+      return 0;
     }
     /* call callback */
     switch (pos[0] & 15) {
@@ -489,6 +490,7 @@ static uint64_t websocket_consume(void *buffer, uint64_t len, void *udata,
               (unsigned int)(pos[0] & 15));
 #endif
       websocket_on_protocol_error(udata);
+      return 0;
     }
     /* step forward */
     reminder = reminder - (info.head_length + info.packet_length);
@@ -496,6 +498,13 @@ static uint64_t websocket_consume(void *buffer, uint64_t len, void *udata,
       return 0;
     pos += info.head_length + info.packet_length;
     info = websocket_buffer_peek(pos, reminder);
+    if (!info.head_length) {
+#if DEBUG
+      fprintf(stderr, "ERROR: WebSocket protocol error - malicious header.\n");
+#endif
+      websocket_on_protocol_error(udata);
+      return 0;
+    }
   }
   /* reset buffer state - support pipelining */
   memmove(buffer, (uint8_t *)buffer + len - reminder, reminder);

@@ -427,6 +427,8 @@ static void redis_on_data(intptr_t uuid, fio_protocol_s *pr) {
 
   internal->buf_pos += i;
   i = resp_parse(&internal->parser, buf, internal->buf_pos);
+  if ((size_t)i > internal->buf_pos) /* parser contract violation */
+    i = 0;
   if (i) {
     memmove(buf, buf + internal->buf_pos - i, i);
   }

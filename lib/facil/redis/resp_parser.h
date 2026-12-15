@@ -242,6 +242,7 @@ static size_t resp_parse(resp_parser_s *parser, const void *buffer,
     case '*': /* fallthrough */
     case '$': /* fallthrough */
     case ':': {
+      uint8_t *const line = pos;
       uint8_t id = *pos;
       uint8_t inv = 0;
       int64_t i = 0;
@@ -267,6 +268,11 @@ static size_t resp_parse(resp_parser_s *parser, const void *buffer,
           resp_on_null(parser);
           --parser->obj_countdown;
         } else if (i == 0) {
+          if (eol + 2 >= stop) {
+            /* the empty string's trailing "\r\n" wasn't received yet */
+            pos = line;
+            goto finish;
+          }
           resp_on_start_string(parser, 0);
           resp_on_end_string(parser);
           --parser->obj_countdown;

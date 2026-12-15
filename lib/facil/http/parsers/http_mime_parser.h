@@ -169,7 +169,7 @@ consume_partial:
       goto end_of_data;
     }
     size_t len = (end - start) - 1;
-    if (start[len - 1] == '\r')
+    if (len && start[len - 1] == '\r')
       --len;
     if (len)
       http_mime_parser_on_partial_data(parser, start, len);
@@ -233,12 +233,12 @@ consume_partial:
             start = memchr(name, ';', (size_t)(end - start));
             if (!start) {
               name_len = (size_t)(end - name);
-              if (name[name_len - 1] == '\r')
+              if (name_len && name[name_len - 1] == '\r')
                 --name_len;
             } else {
               name_len = (size_t)(start - name);
             }
-            if (name[name_len - 1] == '"')
+            if (name_len && name[name_len - 1] == '"')
               --name_len;
           } else if (start + 9 < end && !strncasecmp(start, "filename", 8)) {
             uint8_t encoded = 0;
@@ -263,13 +263,13 @@ consume_partial:
             start = memchr(filename, ';', (size_t)(end - start));
             if (!start) {
               filename_len = (size_t)((end - filename));
-              if (filename[filename_len - 1] == '\r') {
+              if (filename_len && filename[filename_len - 1] == '\r') {
                 --filename_len;
               }
             } else {
               filename_len = (size_t)(start - filename);
             }
-            if (filename[filename_len - 1] == '"')
+            if (filename_len && filename[filename_len - 1] == '"')
               --filename_len;
             if (encoded) {
               ssize_t new_len =
@@ -290,7 +290,7 @@ consume_partial:
         start = memchr(start, ';', (size_t)(end - start));
         if (!start) {
           mime_len = (size_t)(end - mime);
-          if (mime[mime_len - 1] == '\r')
+          if (mime_len && mime[mime_len - 1] == '\r')
             --mime_len;
         } else {
           mime_len = (size_t)(start - mime);
@@ -329,7 +329,7 @@ consume_partial:
       goto end_of_data;
     }
     value_len = (size_t)((end - value) - 1);
-    if (value[value_len - 1] == '\r')
+    if (value_len && value[value_len - 1] == '\r')
       --value_len;
     pos = end;
     http_mime_parser_on_data(parser, name, name_len, filename, filename_len,

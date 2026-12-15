@@ -359,15 +359,29 @@ int http_sendfile(http_s *r, int fd, uintptr_t length, uintptr_t offset) {
       ->http_sendfile(r, fd, length, offset);
 }
 
-static inline int http_test_encoded_path(const char *mem, size_t len) {
-  const char *pos = NULL;
-  const char *end = mem + len;
-  while (mem < end && (pos = memchr(mem, '/', (size_t)len))) {
-    len = end - pos;
-    mem = pos + 1;
-    if (pos[1] == '/')
+/**
+ * Tests a decoded path for manipulations (`..` segments, `//`, NUL bytes).
+ *
+ * When `rooted` is set, the path must start with a `/`.
+ *
+ * Returns -1 if the path is unsafe and 0 if it is safe.
+ */
+static inline int http_test_encoded_path(const char *mem, size_t len,
+                                         int rooted) {
+  const char *const end = mem + len;
+  if (rooted && (!len || mem[0] != '/'))
+    return -1;
+  for (const char *pos = mem; pos < end; ++pos) {
+    if (!*pos || *pos == '\\')
       return -1;
-    if (len > 3 && pos[1] == '.' && pos[2] == '.' && pos[3] == '/')
+    if (*pos != '.' || (pos > mem && pos[-1] != '/'))
+      continue;
+    /* `pos` starts a segment with a dot: reject a `..` segment */
+    if (pos + 1 < end && pos[1] == '.' && (pos + 2 == end || pos[2] == '/'))
+      return -1;
+  }
+  for (const char *pos = mem; pos + 1 < end; ++pos) {
+    if (pos[0] == '/' && pos[1] == '/')
       return -1;
   }
   return 0;
@@ -420,7 +434,8 @@ int http_sendfile2(http_s *h, const char *prefix, size_t prefix_len,
       tmp.data[tmp.len] = 0;
       fiobj_str_resize(filename, tmp.len);
       /* test for path manipulations after decoding */
-      if (http_test_encoded_path(tmp.data + prefix_len, tmp.len - prefix_len))
+      if (http_test_encoded_path(tmp.data + prefix_len, tmp.len - prefix_len,
+                                 (prefix && prefix_len)))
         return -1;
     }
     if (tmp.data[tmp.len - 1] == '/')
@@ -1969,6 +1984,11 @@ int http_parse_body(http_s *h) {
 
   do {
     size_t cons = http_mime_parse(&p.p, p.buffer.data, p.buffer.len);
+    if (!cons && p.buffer.len && !p.p.done) {
+      /* the whole body is available, so no progress means invalid data */
+      p.p.error = 1;
+      break;
+    }
     p.pos += cons;
     p.buffer = fiobj_data_pread(h->body, p.pos, 4096);
   } while (p.buffer.data && !p.p.done && !p.p.error);

@@ -3127,7 +3127,9 @@ static intptr_t fio_unix_socket(const char *address, uint8_t server) {
   if (server) {
     unlink(addr.sun_path);
 #ifndef FIO_SOCK_AVOID_UMASK
-    int org_umask = umask(0x1FF);
+    /* owner-only access (0700); define FIO_SOCK_AVOID_UMASK to use the
+     * process umask (i.e., when other users must connect to the socket) */
+    int org_umask = umask(077);
     int btmp = bind(fd, (struct sockaddr *)&addr, sizeof(addr));
     umask(org_umask);
 #else
@@ -6857,6 +6859,11 @@ static void fio_cluster_server_handler(struct cluster_pr_s *pr) {
   }
 
   case FIO_CLUSTER_MSG_PATTERN_SUB: {
+    if (pr->msg->data.len != sizeof(fio_match_fn)) {
+      FIO_LOG_ERROR("(%d) cluster pattern subscription malformed, ignored.",
+                    (int)getpid());
+      break;
+    }
     uintptr_t match = fio_str2u64(pr->msg->data.data);
     subscription_s *s = fio_subscribe(.on_message = fio_mock_on_message,
                                       .match = (fio_match_fn)match,
@@ -6900,12 +6907,45 @@ static void fio_cluster_server_handler(struct cluster_pr_s *pr) {
   }
 }
 
+/**
+ * Returns 1 if the cluster peer runs as the same (effective) user, else 0.
+ *
+ * The cluster socket is private IPC. Only processes of the same user may join.
+ */
+static int fio_cluster_peer_is_trusted(intptr_t uuid) {
+  int fd = fio_uuid2fd(uuid);
+#if defined(__linux__)
+  struct ucred cred;
+  socklen_t len = sizeof(cred);
+  if (getsockopt(fd, SOL_SOCKET, SO_PEERCRED, &cred, &len) ||
+      len != sizeof(cred))
+    return 0;
+  return cred.uid == geteuid();
+#elif defined(__APPLE__) || defined(__FreeBSD__) || defined(__OpenBSD__) ||  \
+    defined(__NetBSD__) || defined(__DragonFly__)
+  uid_t uid;
+  gid_t gid;
+  if (getpeereid(fd, &uid, &gid))
+    return 0;
+  return uid == geteuid();
+#else
+  (void)fd; /* no portable peer credentials; rely on socket permissions */
+  return 1;
+#endif
+}
+
 /** Called when a ne client is available */
 static void fio_cluster_listen_accept(intptr_t uuid, fio_protocol_s *protocol) {
   (void)protocol;
   /* prevent `accept` backlog in parent */
   intptr_t client;
   while ((client = fio_accept(uuid)) != -1) {
+    if (!fio_cluster_peer_is_trusted(client)) {
+      FIO_LOG_WARNING("(%d) cluster connection rejected: foreign user.",
+                      (int)getpid());
+      fio_force_close(client);
+      continue;
+    }
     fio_attach(client,
                fio_cluster_protocol_alloc(client, fio_cluster_server_handler,
                                           fio_cluster_server_sender));

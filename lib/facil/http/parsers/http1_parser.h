@@ -312,37 +312,34 @@ static long long http1_atol(const uint8_t *buf, const uint8_t **end) {
   return i;
 }
 
-/** Converts a String to a number using base 16, overflow limited to 113bytes */
-static long long http1_atol16(const uint8_t *buf, const uint8_t **end) {
-  register unsigned long long i = 0;
-  uint8_t inv = 0;
-  for (int limit_ = 0;
-       (*buf == ' ' || *buf == '\t' || *buf == '\f') && limit_ < 32; ++limit_)
-    ++buf;
-  for (int limit_ = 0; (*buf == '-' || *buf == '+') && limit_ < 32; ++limit_)
-    inv ^= (*(buf++) == '-');
-  if (*buf == '0')
-    ++buf;
-  if ((*buf | 32) == 'x')
-    ++buf;
-  for (int limit_ = 0; (*buf == '0') && limit_ < 32; ++limit_)
-    ++buf;
-  while (!(i & (~((~(0ULL)) >> 4)))) {
-    if (*buf >= '0' && *buf <= '9') {
-      i <<= 4;
-      i |= *buf - '0';
-    } else if ((*buf | 32) >= 'a' && (*buf | 32) <= 'f') {
-      i <<= 4;
-      i |= (*buf | 32) - ('a' - 10);
-    } else
+/**
+ * Converts a chunk-size (RFC 9112: `1*HEXDIG`) to a number.
+ *
+ * Reads no further than `stop`. Signs, prefixes and whitespace are rejected.
+ *
+ * Returns -1 if no digits were found or the value exceeds 60 bits.
+ */
+static long long http1_atol16(const uint8_t *buf, const uint8_t *stop,
+                              const uint8_t **end) {
+  unsigned long long i = 0;
+  const uint8_t *const start = buf;
+  for (; buf < stop; ++buf) {
+    uint8_t c = *buf;
+    if (c >= '0' && c <= '9')
+      c -= '0';
+    else if ((c | 32) >= 'a' && (c | 32) <= 'f')
+      c = (c | 32) - ('a' - 10);
+    else
       break;
-    ++buf;
+    if (i >> 56) /* the next digit would exceed 60 bits */
+      return -1;
+    i = (i << 4) | c;
   }
-  if (inv)
-    i = 0ULL - i;
   if (end)
     *end = buf;
-  return i;
+  if (buf == start)
+    return -1;
+  return (long long)i;
 }
 
 /* *****************************************************************************
@@ -556,6 +553,8 @@ inline static int http1_consume_header_top(http1_parser_s *parser,
       return 0; /* ignore if `chunked` */
     long long old_clen = parser->state.content_length;
     parser->state.content_length = http1_atol(start_value, NULL);
+    if (parser->state.content_length < 0)
+      return -1; /* negative content-length is invalid */
     if ((parser->state.reserved & HTTP1_P_FLAG_CLENGTH) &&
         old_clen != parser->state.content_length) {
       /* content-length header repeated with conflict */
@@ -678,9 +677,15 @@ inline static int http1_consume_body_chunked(http1_parser_s *parser,
         if (end + 2 >= stop)
           return 0;
       }
-      long long chunk_len = http1_atol16(end, (const uint8_t **)&end);
-      if (end + 2 > stop) /* overflowed? */
+      uint8_t *const size_start = end;
+      long long chunk_len = http1_atol16(end, stop, (const uint8_t **)&end);
+      if (end + 2 > stop) { /* incomplete chunk-size line */
+        if (end - size_start > 32)
+          return -1;
         return 0;
+      }
+      if (chunk_len < 0)
+        return -1; /* invalid or oversized chunk-size */
       if ((end[0] != '\r' || end[1] != '\n'))
         return -1; /* required EOL after content length */
       end += 2;
@@ -834,8 +839,10 @@ re_eval:
       end = start = end + 1;
     } while ((parser->state.reserved & HTTP1_P_FLAG_HEADER_COMPLETE) == 0);
   finished_headers:
+    if (*start == '\r' && start + 1 >= stop)
+      return HTTP1_CONSUMED; /* wait for the LF that ends the headers */
     ++start;
-    if (*start == '\n')
+    if (start < stop && *start == '\n')
       ++start;
     end = start;
     parser->state.reserved |= HTTP1_P_FLAG_HEADER_COMPLETE;

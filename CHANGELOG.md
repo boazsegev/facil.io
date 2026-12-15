@@ -1,5 +1,31 @@
 # Change Log
 
+### v. 0.7.7 (2026-12-15)
+
+**Security**: (`http`) the HTTP/1.1 parser now accepts only hex digits for chunk sizes and rejects negative or oversized values. A negative chunk size could hang the server or read memory before the buffer. Credit to @hgrgr (GHSA-583g-grwj-qj62) and Theodosis Paidakis ( @theopaid ) (GHSA-x9f3-2qj6-3cqq).
+
+**Security**: (`http`) the HTTP/1.1 parser no longer reads past the received data when the headers end with a `\r` at the end of a read, which could crash the server. Credit to @kukhoyeon (GHSA-gf36-6838-8783).
+
+**Security**: (`http`) negative `content-length` values are now rejected.
+
+**Security**: (`websockets`) an invalid frame length after a valid frame no longer causes an infinite loop. Credit to @kukhoyeon (GHSA-4g38-pfrc-m59c).
+
+**Security**: (`websockets`) unmasked client frames (and unknown opcodes) now stop processing before the message reaches the application. Credit to @HMF2021 (issue #169).
+
+**Security**: (`http`) static file service (`public_folder`) now rejects request paths that don't start with `/` or that contain `..` segments, preventing path traversal. Credit to @HMF2021 (issue #170).
+
+**Security**: (`http`) multipart parsing stops when the parser makes no progress, preventing an infinite loop, and empty field names / values no longer cause an out-of-bounds read. Credit to Theodosis Paidakis ( @theopaid ) (GHSA-4qj9-6m5m-8rw4, GHSA-mj23-wxh5-cr4x).
+
+**Security**: (`json`) fixed an out-of-bounds read of the numeral lookup table for the byte `0xFF`. Credit to @constantin1111-bof (GHSA-3wgw-79qv-wcx2).
+
+**Security**: (`redis`) a truncated empty bulk string (`$0\r\n`) no longer causes an out-of-bounds `memmove`. Credit to @TarikTornes (GHSA-8965-f3g8-g9c8).
+
+**Security**: (`fio`) cluster IPC hardening: only processes of the same user may connect to the cluster socket, and malformed pattern subscriptions are ignored. Credit to @Sakkana (GHSA-vq49-mq4w-mr79).
+
+**Fix**: (`fio`) Unix sockets are now created with owner-only (`0700`) permissions. The previous umask (`0777`) produced sockets nobody could connect to. Define `FIO_SOCK_AVOID_UMASK` to use the process umask instead (i.e., when other users must connect).
+
+**Fix**: (`json`) fixes an infinite loop on an invalid `i` token, a `/*` comment loop and a `]` depth underflow. Credit to @michaelknap (CVE-2026-41146).
+
 ### v. 0.7.6 (2022-02-19)
 
 **Fix**: fixed some 32 bit compatibility concerns. Credit to Franz Brausse ( @fbrausse ) for the [PR @ boazsegev/facil.io#96](https://github.com/boazsegev/facil.io/pull/96).
